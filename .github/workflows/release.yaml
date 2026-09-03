@@ -11,16 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - run: |
+      - id: generate
+        run: |
           wget -qO- http://ftp.apnic.net/apnic/stats/apnic/delegated-apnic-latest |
             awk -F '|' '$2=="CN" && $3=="ipv4" {printf "%s/%s\n", $4, 32-log($5)/log(2)}' > ignore.list
-
-      - id: date
-        run: echo "::set-output name=dt::$(TZ=UTC date +%F)"
+          echo "dt=$(TZ=UTC date +%F)" >> $GITHUB_OUTPUT
 
       - uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ steps.date.outputs.dt }}
+          tag_name: ${{ steps.generate.outputs.dt }}
           files: |
             ignore.list
 
@@ -30,5 +29,5 @@ jobs:
           token: ${{ secrets.SLACK_BOT_TOKEN }}
           payload: |
             channel: "github"
-            text: "Build <${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ steps.date.outputs.dt }}|ignore.list> successfully!"
+            text: "Build <${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ steps.generate.outputs.dt }}|ignore.list> successfully!"
             username: "GitHub Actions"
