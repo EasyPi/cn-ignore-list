@@ -1,4 +1,4 @@
-name: Github Release
+name: Monthly Release
 
 on:
   workflow_dispatch:
@@ -9,20 +9,26 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
       - run: |
           wget -qO- http://ftp.apnic.net/apnic/stats/apnic/delegated-apnic-latest |
             awk -F '|' '$2=="CN" && $3=="ipv4" {printf "%s/%s\n", $4, 32-log($5)/log(2)}' > ignore.list
+
       - id: date
         run: echo "::set-output name=dt::$(TZ=UTC date +%F)"
-      - uses: softprops/action-gh-release@v2
+
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.date.outputs.dt }}
           files: |
             ignore.list
-      - uses: slackapi/slack-github-action@v1.27.0
+
+      - uses: slackapi/slack-github-action@v4.0.0
         with:
-          channel-id: github
-          slack-message: 'github release ok'
-        env:
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          method: chat.postMessage
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
+          payload: |
+            channel: "github"
+            text: "Build <${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ steps.date.outputs.dt }}|ignore.list> successfully!"
+            username: "GitHub Actions"
